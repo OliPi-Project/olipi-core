@@ -143,7 +143,7 @@ class KeyboardXKB:
         self.state = self.lib.xkb_state_new(self.keymap)
         if not self.state:
             raise RuntimeError("Unable to create XKB state")
-        # Compose permet de gérer les accents morts (ex. ^ puis e).
+        # Compose lets you handle dead accents.
         current_locale = locale.setlocale(locale.LC_CTYPE)
         self.compose_table = self.lib.xkb_compose_table_new_from_locale(
             self.context, current_locale.encode(), 0
