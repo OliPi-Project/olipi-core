@@ -153,17 +153,7 @@ def get_color(color):
             return int(0.299*r + 0.587*g + 0.114*b)
         else:
             return 255  # fallback = white
-    # RGB screen
-    if display_format.upper() == "RGB":
-        return color
-    # BGR screen
-    if display_format.upper() == "BGR":
-        if isinstance(color, tuple) and len(color) == 3:
-            r, g, b = color
-            return (b, g, r)
-        else:
-            return color
-    # Unknown case, return as is
+    # Other case, return as is
     return color
 
 load_theme(THEME_NAME)
