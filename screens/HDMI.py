@@ -12,16 +12,8 @@ import ctypes
 import fcntl
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+from .rgb565_converter import convert_image_to_rgb565
 from ..core_config import get_config
-from PIL import __version__ as PILLOW_VERSION
-
-PILLOW_DIRECT_SUPPORTED = PILLOW_VERSION == "13.0.0"
-
-if not PILLOW_DIRECT_SUPPORTED:
-    print(
-        f"HDMI: Pillow {PILLOW_VERSION}, "
-        "direct RGB565 disabled (using fallback)"
-    )
 
 # --- Performance monitoring ---
 PERF_DEBUG = True
@@ -46,41 +38,6 @@ if ROTATION in (90, 270):
     width, height = UI_HEIGHT, UI_WIDTH
 else:
     width, height = UI_WIDTH, UI_HEIGHT
-
-# --- C RGB888 -> RGB565 conversion ---
-_rgb565_lib = ctypes.CDLL(str(Path(__file__).with_name("rgb565.so")))
-_rgb565_c = _rgb565_lib.rgb888_to_rgb565
-_rgb565_c.argtypes = [
-    ctypes.POINTER(ctypes.c_uint8),
-    ctypes.POINTER(ctypes.c_uint8),
-    ctypes.c_int,
-    ctypes.c_int,
-    ctypes.c_int,
-    ctypes.c_int,
-    ctypes.c_int,
-]
-_rgb565_c.restype = None
-
-_rgb565_pillow_lib = ctypes.PyDLL(
-    str(Path(__file__).with_name("rgb565.so"))
-)
-
-_rgb565_pillow = _rgb565_pillow_lib.pillow_rgb_to_rgb565
-_rgb565_pillow.argtypes = [
-    ctypes.c_void_p,
-    ctypes.POINTER(ctypes.c_uint8),
-    ctypes.c_int,
-    ctypes.c_int,
-    ctypes.c_int,
-]
-_rgb565_pillow.restype = ctypes.c_int
-
-_PyCapsule_GetPointer = ctypes.pythonapi.PyCapsule_GetPointer
-_PyCapsule_GetPointer.argtypes = [
-    ctypes.py_object,
-    ctypes.c_char_p,
-]
-_PyCapsule_GetPointer.restype = ctypes.c_void_p
 
 # --- HDMI framebuffer ---
 FB_NAME = "vc4drmfb"
@@ -427,60 +384,6 @@ def _ensure_fb_mapping():
             raise
     return _fb_map
 
-# --- Reusable RGB565 buffer ---
-_rgb565_buf = None
-
-def _ensure_rgb565_buf(size):
-    global _rgb565_buf
-    if _rgb565_buf is None or len(_rgb565_buf) < size:
-        _rgb565_buf = bytearray(size)
-
-def _rgb_to_rgb565_bytes(img):
-    src_w, src_h = img.size
-    size = src_w * src_h * 2
-
-    _ensure_rgb565_buf(size)
-    dst_ptr = (ctypes.c_uint8 * size).from_buffer(_rgb565_buf)
-
-    # Direct Access to Pillow Memory
-    if PILLOW_DIRECT_SUPPORTED and img.mode == "RGB":
-        capsule = img.im.ptr
-        im_ptr = _PyCapsule_GetPointer(
-            capsule,
-            b"Pillow Imaging"
-        )
-
-        if _rgb565_pillow(
-            im_ptr,
-            dst_ptr,
-            ROTATION,
-            int(INVERT),
-            int(BGR)
-        ):
-            return memoryview(_rgb565_buf)[:size]
-
-    # Fallback: Standard RGB888 conversion
-    if img.mode != "RGB":
-        img = img.convert("RGB")
-
-    raw = img.tobytes()
-    src_ptr = ctypes.cast(
-        ctypes.c_char_p(raw),
-        ctypes.POINTER(ctypes.c_uint8)
-    )
-
-    _rgb565_c(
-        src_ptr,
-        dst_ptr,
-        src_w,
-        src_h,
-        ROTATION,
-        int(INVERT),
-        int(BGR)
-    )
-
-    return memoryview(_rgb565_buf)[:size]
-
 # --- Display refresh ---
 def refresh(img: Image.Image = None):
     global _perf_count, _perf_total
@@ -514,7 +417,7 @@ def refresh(img: Image.Image = None):
     y_off = (FB_HEIGHT - h) // 2
     # RGB888 -> RGB565, including C rotation
     t = time.perf_counter() if PERF_DEBUG else 0
-    rgb565 = _rgb_to_rgb565_bytes(buf_img)
+    rgb565_mv = convert_image_to_rgb565(buf_img, ROTATION, INVERT, BGR)
     if PERF_DEBUG:
         _perf_convert += time.perf_counter() - t
     # Wait for HDMI VBlank
@@ -535,7 +438,7 @@ def refresh(img: Image.Image = None):
                 (y_off + row) * FB_STRIDE + x_off * 2
             )
             end = start + img_line_bytes
-            fb[fb_offset:fb_offset + img_line_bytes] = rgb565[start:end]
+            fb[fb_offset:fb_offset + img_line_bytes] = rgb565_mv[start:end]
             start = end
     except PermissionError:
         raise PermissionError(

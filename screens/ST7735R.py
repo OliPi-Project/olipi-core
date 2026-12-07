@@ -10,6 +10,7 @@ import subprocess
 import ctypes
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+from .rgb565_converter import convert_image_to_rgb565
 from ..core_config import get_config
 
 # --- Performance monitoring ---
@@ -36,20 +37,6 @@ if ROTATION in (90, 270):
 else:
     width = PHYSICAL_WIDTH
     height = PHYSICAL_HEIGHT
-
-# --- C RGB888 -> RGB565 conversion ---
-_rgb565_lib = ctypes.CDLL(str(Path(__file__).with_name("rgb565.so")))
-_rgb565_c = _rgb565_lib.rgb888_to_rgb565
-_rgb565_c.argtypes = [
-    ctypes.POINTER(ctypes.c_uint8),
-    ctypes.POINTER(ctypes.c_uint8),
-    ctypes.c_int,
-    ctypes.c_int,
-    ctypes.c_int,
-    ctypes.c_int,
-    ctypes.c_int,
-]
-_rgb565_c.restype = None
 
 # --- Framebuffer information ---
 FB_NAME = "fb_st7735r"
@@ -113,40 +100,7 @@ BACKLIGHT_PATH = f"/sys/class/backlight/{FB_NAME}/bl_power"
 image = Image.new("RGB", (width, height))
 draw = ImageDraw.Draw(image)
 
-
 WRITE_BLOCK_ROWS = 32
-
-# reusable buffers (module-level)
-_rgb565_buf = None
-
-def _ensure_rgb565_buf(w, h):
-    """Ensure _rgb565_buf exists and is large enough for w*h*2 bytes."""
-    global _rgb565_buf
-    needed = w * h * 2
-    if (_rgb565_buf is None) or (len(_rgb565_buf) < needed):
-        # allocate as bytearray to allow fast memoryview slices and direct assignment
-        _rgb565_buf = bytearray(needed)
-
-def _convert_image_to_rgb565_into_buf(buf_img):
-    w, h = buf_img.size
-    size = w * h * 2
-    _ensure_rgb565_buf(w, h)
-    raw = buf_img.tobytes("raw", "RGB")
-    src_ptr = ctypes.cast(
-        ctypes.c_char_p(raw),
-        ctypes.POINTER(ctypes.c_uint8)
-    )
-    dst_ptr = (ctypes.c_uint8 * size).from_buffer(_rgb565_buf)
-    _rgb565_c(
-        src_ptr,
-        dst_ptr,
-        w,
-        h,
-        ROTATION,
-        int(INVERT),
-        int(BGR)
-    )
-    return memoryview(_rgb565_buf)[:size]
 
 def refresh(img: Image.Image = None):
     global _perf_count, _perf_total
@@ -182,7 +136,7 @@ def refresh(img: Image.Image = None):
         block_rows = 1
     # RGB565 conversion
     t = time.perf_counter() if PERF_DEBUG else 0
-    rgb565_mv = _convert_image_to_rgb565_into_buf(buf_img)
+    rgb565_mv = convert_image_to_rgb565(buf_img, ROTATION, INVERT, BGR)
     if PERF_DEBUG:
         _perf_convert += time.perf_counter() - t
     line_bytes = w * 2
