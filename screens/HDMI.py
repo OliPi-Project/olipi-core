@@ -111,20 +111,6 @@ print(f"HDMI mode: {HDMI_MODE} | UI: {width}x{height}")
 
 # --- HDMI terminal ---
 TTY_DEVICE = "/dev/tty1"
-_tty_fd = None
-
-def _get_tty_fd():
-    global _tty_fd
-    if _tty_fd is None:
-        try:
-            _tty_fd = os.open(
-                TTY_DEVICE,
-                os.O_RDWR | os.O_NOCTTY
-            )
-        except OSError as e:
-            print(f"HDMI: unable to open {TTY_DEVICE}: {e}")
-            return None
-    return _tty_fd
 
 def redraw_terminal():
     """Force Linux to redraw the current virtual terminal."""
@@ -152,11 +138,19 @@ def redraw_terminal():
         return False
 
 def _tty_write(data):
-    fd = _get_tty_fd()
-    if fd is None:
-        return
     try:
-        os.write(fd, data)
+        result = subprocess.run(
+            ["sudo", "tee", TTY_DEVICE],
+            input=data,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            check=False
+        )
+        if result.returncode != 0:
+            print(
+                f"HDMI: terminal write failed: "
+                f"{result.stderr.decode().strip()}"
+            )
     except OSError as e:
         print(f"HDMI: terminal write failed: {e}")
 
