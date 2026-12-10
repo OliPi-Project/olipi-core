@@ -10,6 +10,7 @@ import subprocess
 import mmap
 import ctypes
 import fcntl
+import atexit
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from .rgb565_converter import convert_image_to_rgb565
@@ -23,21 +24,6 @@ _perf_resize = 0.0
 _perf_convert = 0.0
 _perf_write = 0.0
 _perf_vsync = 0.0
-
-# --- Screen configuration ---
-UI_WIDTH = get_config("screen", "width", fallback=800, type=int)
-UI_HEIGHT = get_config("screen", "height", fallback=400, type=int)
-DISPLAY_FORMAT = get_config("screen", "display_format", fallback="RGB", type=str).upper()
-BGR = DISPLAY_FORMAT == "BGR"
-INVERT = get_config("screen", "invert", fallback=False, type=bool)
-DIAG_INCH = get_config("screen", "diag", fallback=17.5, type=float)
-ROTATION = get_config("screen", "rotation", fallback=0, type=int)
-if ROTATION not in (0, 90, 180, 270):
-    raise ValueError(f"Invalid screen rotation: {ROTATION}")
-if ROTATION in (90, 270):
-    width, height = UI_HEIGHT, UI_WIDTH
-else:
-    width, height = UI_WIDTH, UI_HEIGHT
 
 # --- HDMI framebuffer ---
 FB_NAME = "vc4drmfb"
@@ -99,6 +85,93 @@ if FB_BPP != 16:
     raise RuntimeError(f"Unsupported HDMI framebuffer format: {FB_BPP} bpp (RGB565/16 bpp required)")
 
 BACKLIGHT_PATH = f"/sys/class/backlight/{FB_NAME}/bl_power"
+
+# --- Screen configuration ---
+HDMI_MODE = get_config("screen", "hdmi_mode", fallback="fullscreen", type=str).lower()
+overlay_w = FB_WIDTH // 2
+overlay_h = FB_HEIGHT // 2
+if HDMI_MODE not in ("fullscreen", "overlay"):
+    raise ValueError(f"Invalid HDMI mode: {HDMI_MODE}")
+UI_WIDTH = get_config("screen", "width", fallback=800, type=int) if HDMI_MODE == "fullscreen" else get_config("screen", "overlay_width", fallback=overlay_w, type=int)
+UI_HEIGHT = get_config("screen", "height", fallback=400, type=int) if HDMI_MODE == "fullscreen" else get_config("screen", "overlay_height", fallback=overlay_h, type=int)
+DISPLAY_FORMAT = get_config("screen", "display_format", fallback="RGB", type=str).upper()
+BGR = DISPLAY_FORMAT == "BGR"
+INVERT = get_config("screen", "invert", fallback=False, type=bool)
+DIAG_INCH = get_config("screen", "diag", fallback=17.5, type=float)
+ROTATION = get_config("screen", "rotation", fallback=0, type=int)
+if ROTATION not in (0, 90, 180, 270):
+    raise ValueError(f"Invalid screen rotation: {ROTATION}")
+if ROTATION in (90, 270):
+    width, height = UI_HEIGHT, UI_WIDTH
+else:
+    width, height = UI_WIDTH, UI_HEIGHT
+
+print(f"HDMI mode: {HDMI_MODE} | UI: {width}x{height}")
+
+
+# --- HDMI terminal ---
+TTY_DEVICE = "/dev/tty1"
+_tty_fd = None
+
+def _get_tty_fd():
+    global _tty_fd
+    if _tty_fd is None:
+        try:
+            _tty_fd = os.open(
+                TTY_DEVICE,
+                os.O_RDWR | os.O_NOCTTY
+            )
+        except OSError as e:
+            print(f"HDMI: unable to open {TTY_DEVICE}: {e}")
+            return None
+    return _tty_fd
+
+def redraw_terminal():
+    """Force Linux to redraw the current virtual terminal."""
+    try:
+        active = Path("/sys/class/tty/tty0/active").read_text().strip()
+        if not active.startswith("tty"):
+            return False
+
+        active_vt = int(active[3:])
+        temporary_vt = 2 if active_vt != 2 else 3
+
+        subprocess.run(
+            ["sudo", "chvt", str(temporary_vt)],
+            check=True
+        )
+        subprocess.run(
+            ["sudo", "chvt", str(active_vt)],
+            check=True
+        )
+
+        return True
+
+    except (OSError, subprocess.CalledProcessError, ValueError) as e:
+        print(f"HDMI: terminal redraw failed: {e}")
+        return False
+
+def _tty_write(data):
+    fd = _get_tty_fd()
+    if fd is None:
+        return
+    try:
+        os.write(fd, data)
+    except OSError as e:
+        print(f"HDMI: terminal write failed: {e}")
+
+def prepare_terminal():
+    if HDMI_MODE == "fullscreen":
+        _tty_write(b"\033[?25l")  # Hide cursor
+    else:
+        _tty_write(b"\033[?25h")  # Show cursor
+        redraw_terminal()
+
+def restore_terminal():
+    _tty_write(b"\033[?25h")  # Show cursor
+
+
+atexit.register(restore_terminal)
 
 # --- DRM VBlank synchronization ---
 DRM_IOCTL_WAIT_VBLANK = 0xC010643A
@@ -384,6 +457,11 @@ def _ensure_fb_mapping():
             raise
     return _fb_map
 
+def clear_framebuffer():
+    """Clear the entire HDMI framebuffer to black."""
+    fb = _ensure_fb_mapping()
+    fb[:] = b"\x00" * (FB_STRIDE * FB_HEIGHT)
+
 # --- Display refresh ---
 def refresh(img: Image.Image = None):
     global _perf_count, _perf_total
@@ -412,9 +490,13 @@ def refresh(img: Image.Image = None):
             w, h = new_w, new_h
         if PERF_DEBUG:
             _perf_resize += time.perf_counter() - t
-    # Center on framebuffer
-    x_off = (FB_WIDTH - w) // 2
-    y_off = (FB_HEIGHT - h) // 2
+    # Position on framebuffer
+    if HDMI_MODE == "overlay":
+        x_off = FB_WIDTH - w
+        y_off = 0
+    else:
+        x_off = (FB_WIDTH - w) // 2
+        y_off = (FB_HEIGHT - h) // 2
     # RGB888 -> RGB565, including C rotation
     t = time.perf_counter() if PERF_DEBUG else 0
     rgb565_mv = convert_image_to_rgb565(buf_img, ROTATION, INVERT, BGR)
@@ -506,4 +588,10 @@ def poweron_safe():
             print(f"Backlight ON failed for {FB_NAME}: {e}")
     refresh()
 
-clear_display()
+# --- Initial display setup ---
+prepare_terminal()
+
+if HDMI_MODE == "fullscreen":
+    clear_framebuffer()
+
+refresh()
