@@ -45,6 +45,8 @@ display_format = getattr(screen, "DISPLAY_FORMAT", "MONO")
 
 clear_display()
 
+TARGET_FPS = 20
+
 DEBUG = get_config("settings", "debug", fallback=False, type=bool)
 LANGUAGE = get_config("settings", "language", fallback="en", type=str)
 SCREEN_TIMEOUT = get_config("settings", "screen_timeout", fallback=0, type=int)
@@ -85,7 +87,7 @@ def get_rpi_model():
     except Exception:
         return "Unknown"
 
-def detect_refresh_interval():
+"""def detect_refresh_interval():
     if config.has_option("screen", "refresh_interval"):
         return get_config("screen", "refresh_interval", type=float)
     model = get_rpi_model()
@@ -99,7 +101,7 @@ def detect_refresh_interval():
         return 0.09
     else:
         return 0.05
-REFRESH_INTERVAL = detect_refresh_interval()
+REFRESH_INTERVAL = detect_refresh_interval()"""
 
 THEME_NAME = get_config("settings", "color_theme", fallback="default", type=str)
 if display_format.upper() == "MONO":
