@@ -42,8 +42,8 @@ INVERT = get_config("screen", "invert", fallback=False, type=bool)
 DIAG_INCH = get_config("screen", "diag", fallback=17.5, type=float)
 
 # --- UI screen size ---
-UI_WIDTH = get_config("screen", "width", fallback=640, type=int)
-UI_HEIGHT = get_config("screen", "height", fallback=280, type=int)
+UI_WIDTH = get_config("screen", "width", fallback=480, type=int)
+UI_HEIGHT = get_config("screen", "height", fallback=320, type=int)
 
 if ROTATION in (90, 270):
     width = UI_HEIGHT
@@ -57,7 +57,7 @@ image = Image.new("RGB", (width, height))
 draw = ImageDraw.Draw(image)
 
 # Thread-safe queue for images to display
-_img_queue = queue.Queue(maxsize=4)
+_img_queue = queue.Queue(maxsize=1)
 
 # Window state
 _root = None
@@ -93,26 +93,37 @@ _last_w, _last_h = width, height
 def _scale_and_letterbox(buf_img, target_w, target_h):
     """Scale buf_img preserving aspect ratio and letterbox into target size."""
     src_w, src_h = buf_img.size
+
     scale = min(target_w / src_w, target_h / src_h)
     new_w = max(1, int(src_w * scale))
     new_h = max(1, int(src_h * scale))
-    resized = buf_img.resize((new_w, new_h), Image.LANCZOS)
-    # create background and paste centered
+
+    if (new_w, new_h) == (src_w, src_h):
+        result = buf_img
+    else:
+        result = buf_img.resize(
+            (new_w, new_h),
+            Image.Resampling.LANCZOS
+        )
+
+    if (new_w, new_h) == (target_w, target_h):
+        return result
+
     bg = Image.new("RGB", (target_w, target_h), (0, 0, 0))
     x = (target_w - new_w) // 2
     y = (target_h - new_h) // 2
-    bg.paste(resized, (x, y))
+    bg.paste(result, (x, y))
 
-    # draw corner handle for resizing
     draw_corner = ImageDraw.Draw(bg)
     handle_size = 12
     draw_corner.polygon([
-        (target_w-handle_size, target_h),
+        (target_w - handle_size, target_h),
         (target_w, target_h),
-        (target_w, target_h-handle_size)
-    ], fill=(255, 255, 255, 200))
-    return bg
+        (target_w, target_h - handle_size)
+    ], fill=(255, 255, 255))
 
+    return bg
+    
 # ------------------- Public API -------------------
 
 def refresh(img: Image.Image = None):
