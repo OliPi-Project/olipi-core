@@ -25,7 +25,7 @@ THEME_PATH_USER = OLIPI_DIR / "theme_user.yaml"
 OLIPICORE_DIR = Path(__file__).resolve().parent
 MASK_PATH = OLIPICORE_DIR / "mask.png"
 
-SCREEN_TYPE = get_config("screen", "current_screen", fallback="SSD1306", type=str).upper()
+SCREEN_TYPE = os.getenv("OLIPI_SCREEN_DRIVER") or get_config("screen", "current_screen", fallback="SSD1306", type=str).upper()
 screen = import_module(f"olipi_core.screens.{SCREEN_TYPE}")
 
 # --- Wrappers / Shortcuts ---
