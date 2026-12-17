@@ -87,13 +87,13 @@ if FB_BPP != 16:
 BACKLIGHT_PATH = f"/sys/class/backlight/{FB_NAME}/bl_power"
 
 # --- Screen configuration ---
-HDMI_MODE = get_config("screen", "hdmi_mode", fallback="fullscreen", type=str).lower()
-overlay_w = FB_WIDTH // 2
-overlay_h = FB_HEIGHT // 2
-if HDMI_MODE not in ("fullscreen", "overlay"):
+HDMI_MODE = get_config("screen", "hdmi_mode", fallback="standalone", type=str).lower()
+terminal_ui_w = FB_WIDTH // 2
+terminal_ui_h = FB_HEIGHT // 2
+if HDMI_MODE not in ("standalone", "terminal"):
     raise ValueError(f"Invalid HDMI mode: {HDMI_MODE}")
-UI_WIDTH = get_config("screen", "width", fallback=800, type=int) if HDMI_MODE == "fullscreen" else get_config("screen", "overlay_width", fallback=overlay_w, type=int)
-UI_HEIGHT = get_config("screen", "height", fallback=400, type=int) if HDMI_MODE == "fullscreen" else get_config("screen", "overlay_height", fallback=overlay_h, type=int)
+UI_WIDTH = get_config("screen", "width", fallback=800, type=int) if HDMI_MODE == "standalone" else get_config("screen", "terminal_ui_width", fallback=terminal_ui_w, type=int)
+UI_HEIGHT = get_config("screen", "height", fallback=400, type=int) if HDMI_MODE == "standalone" else get_config("screen", "terminal_ui_height", fallback=terminal_ui_h, type=int)
 DISPLAY_FORMAT = get_config("screen", "display_format", fallback="RGB", type=str).upper()
 BGR = DISPLAY_FORMAT == "BGR"
 INVERT = get_config("screen", "invert", fallback=False, type=bool)
@@ -155,7 +155,7 @@ def _tty_write(data):
         print(f"HDMI: terminal write failed: {e}")
 
 def prepare_terminal():
-    if HDMI_MODE == "fullscreen":
+    if HDMI_MODE == "standalone":
         _tty_write(b"\033[?25l")  # Hide cursor
     else:
         _tty_write(b"\033[?25h")  # Show cursor
@@ -485,7 +485,7 @@ def refresh(img: Image.Image = None):
         if PERF_DEBUG:
             _perf_resize += time.perf_counter() - t
     # Position on framebuffer
-    if HDMI_MODE == "overlay":
+    if HDMI_MODE == "terminal":
         x_off = FB_WIDTH - w
         y_off = 0
     else:
@@ -585,7 +585,7 @@ def poweron_safe():
 # --- Initial display setup ---
 prepare_terminal()
 
-if HDMI_MODE == "fullscreen":
+if HDMI_MODE == "standalone":
     clear_framebuffer()
 
 refresh()
