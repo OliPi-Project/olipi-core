@@ -27,7 +27,6 @@ PHYSICAL_HEIGHT = get_config("screen", "height", fallback=320, type=int)
 DISPLAY_FORMAT = get_config("screen", "display_format", fallback="RGB", type=str).upper()
 BGR = DISPLAY_FORMAT == "BGR"
 INVERT = get_config("screen", "invert", fallback=False, type=bool)
-DIAG_INCH = get_config("screen", "diag", fallback=2.0, type=float)
 ROTATION = get_config("screen", "rotation", fallback=90, type=int)
 if ROTATION not in (0, 90, 180, 270):
     raise ValueError(f"Invalid screen rotation: {ROTATION}")
@@ -37,6 +36,8 @@ if ROTATION in (90, 270):
 else:
     width = PHYSICAL_WIDTH
     height = PHYSICAL_HEIGHT
+
+DEFAULT_FONT_SCALE = 1.6
 
 # --- Framebuffer information ---
 FB_NAME = "panel-mipi-dbid"

@@ -42,7 +42,7 @@ _wait_for_x()
 ROTATION = get_config("screen", "rotation", fallback=0, type=int)
 DISPLAY_FORMAT = get_config("screen", "display_format", fallback="RGB", type=str)
 INVERT = get_config("screen", "invert", fallback=False, type=bool)
-DIAG_INCH = get_config("screen", "diag", fallback=17.5, type=float)
+DEFAULT_FONT_SCALE = 1.6
 
 # --- UI screen size ---
 UI_WIDTH = get_config("screen", "width", fallback=480, type=int)

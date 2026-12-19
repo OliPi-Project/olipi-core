@@ -34,7 +34,6 @@ draw = screen.draw
 Image = screen.Image
 width  = screen.width
 height = screen.height
-diag_inch = screen.DIAG_INCH
 
 refresh = screen.refresh
 clear_display = screen.clear_display
@@ -42,6 +41,9 @@ poweroff_safe = screen.poweroff_safe
 poweron_safe = screen.poweron_safe
 
 display_format = getattr(screen, "DISPLAY_FORMAT", "MONO")
+
+default_font_scale = screen.DEFAULT_FONT_SCALE
+user_font_scale = get_config("screen", "font_scale", fallback=1.0, type=float)
 
 clear_display()
 
@@ -51,19 +53,9 @@ DEBUG = get_config("settings", "debug", fallback=False, type=bool)
 LANGUAGE = get_config("settings", "language", fallback="en", type=str)
 SCREEN_TIMEOUT = get_config("settings", "screen_timeout", fallback=0, type=int)
 
-ppi = (width**2 + height**2)**0.5 / diag_inch
-BASE_PPI = 150
-if DEBUG:
-    print(f"Screen PPI: {ppi}")
-
 def get_font(path, base_size):
-    # small screens → keep original size
-    if ppi <= BASE_PPI:
-        return screen.ImageFont.truetype(str(path), base_size)
-
-    # otherwise → scale proportional to PPI
-    scale = min((ppi / BASE_PPI) * 1.2, 1.6)
-    size = max(8, int(base_size * scale))
+    scale = default_font_scale * user_font_scale
+    size = max(1, round(base_size * scale))
     return screen.ImageFont.truetype(str(path), size)
 
 if height < 64:
@@ -92,9 +84,9 @@ def get_rpi_model():
         return get_config("screen", "refresh_interval", type=float)
     model = get_rpi_model()
     if "Zero 2" in model:
-        return 0.05 if ppi >= BASE_PPI else 0.05
+        return 0.05
     elif "Raspberry Pi 3" in model:
-        return 0.05 if ppi >= BASE_PPI else 0.05
+        return 0.05
     elif "Raspberry Pi 4" in model:
         return 0.07
     elif "Raspberry Pi 5" in model:

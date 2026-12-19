@@ -97,7 +97,6 @@ UI_HEIGHT = get_config("screen", "height", fallback=400, type=int) if HDMI_MODE 
 DISPLAY_FORMAT = get_config("screen", "display_format", fallback="RGB", type=str).upper()
 BGR = DISPLAY_FORMAT == "BGR"
 INVERT = get_config("screen", "invert", fallback=False, type=bool)
-DIAG_INCH = get_config("screen", "diag", fallback=17.5, type=float)
 ROTATION = get_config("screen", "rotation", fallback=0, type=int)
 if ROTATION not in (0, 90, 180, 270):
     raise ValueError(f"Invalid screen rotation: {ROTATION}")
@@ -105,6 +104,8 @@ if ROTATION in (90, 270):
     width, height = UI_HEIGHT, UI_WIDTH
 else:
     width, height = UI_WIDTH, UI_HEIGHT
+
+DEFAULT_FONT_SCALE = 1.6
 
 print(f"HDMI mode: {HDMI_MODE} | UI: {width}x{height}")
 

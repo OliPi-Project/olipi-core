@@ -14,7 +14,7 @@ from .rgb565_converter import convert_image_to_rgb565
 from ..core_config import get_config
 
 # --- Performance monitoring ---
-PERF_DEBUG = True
+PERF_DEBUG = False
 _perf_count = 0
 _perf_total = 0.0
 _perf_resize = 0.0
@@ -27,7 +27,6 @@ PHYSICAL_HEIGHT = get_config("screen", "height", fallback=128, type=int)
 DISPLAY_FORMAT = get_config("screen", "display_format", fallback="RGB", type=str).upper()
 BGR = DISPLAY_FORMAT == "BGR"
 INVERT = get_config("screen", "invert", fallback=False, type=bool)
-DIAG_INCH = get_config("screen", "diag", fallback=1.5, type=float)
 ROTATION = get_config("screen", "rotation", fallback=0, type=int)
 if ROTATION not in (0, 90, 180, 270):
     raise ValueError(f"Invalid screen rotation: {ROTATION}")
@@ -37,6 +36,8 @@ if ROTATION in (90, 270):
 else:
     width = PHYSICAL_WIDTH
     height = PHYSICAL_HEIGHT
+
+DEFAULT_FONT_SCALE = 1.0
 
 # --- Framebuffer information ---
 FB_NAME = "fb_ssd1351"
