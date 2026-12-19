@@ -237,7 +237,7 @@ class KeyboardXKB:
             print(f"[keyboard] cannot read {path}: {e}")
         return settings
 
-    def set_numlock(self, enabled):
+    def set_numlock(self, enabled, show_status=True):
         """Synchronizes the initial state of NumLock with the kernel."""
         mod_index = self.lib.xkb_keymap_mod_get_index(
             self.keymap, b"Mod2"
@@ -254,7 +254,8 @@ class KeyboardXKB:
             0, 0, 0         # layouts
         )
         print(f"[keyboard] NumLock={'ON' if enabled else 'OFF'}")
-        show_message(f"NumLock {'ON' if enabled else 'OFF'}")
+        if show_status and show_message:
+            show_message(f"NumLock {'ON' if enabled else 'OFF'}")
 
     def reset_compose(self):
         """Cancels any composition currently in progress."""
@@ -490,7 +491,7 @@ def keyboard_handle_event(key, value, code=None):
         repeat_threads[mapped_key] = t
     t.start()
 
-def keyboard_listener(config):
+def keyboard_listener(config, hdmi_toggle_callback=None):
     """
     Listen for Linux EV_KEY devices via evdev.
     Detects compatible keyboards and manages their hot-plug connection and disconnection.
@@ -513,6 +514,7 @@ def keyboard_listener(config):
     devices = {}
     keyboard_grabbed = True
     numlock_synced = False
+    startup_scan = True
     # Keys held down by device.
     pressed_by_device = {}
     # Number of devices that support each EV_KEY code.
@@ -537,11 +539,10 @@ def keyboard_listener(config):
                 else:
                     dev.ungrab()
             except OSError as e:
-                if debug:
-                    print(f"[keyboard] grab change failed for {dev.path}: {e}")
+                print(f"[keyboard] grab change failed for {dev.path}: {e}")
         if debug:
             print(f"[keyboard] grab -> {'ON' if keyboard_grabbed else 'OFF'}")
-            show_message(f"grab -> {'ON' if keyboard_grabbed else 'OFF'}")
+        show_message(f"grab -> {'ON' if keyboard_grabbed else 'OFF'}")
 
     def release_device(dev):
         """Releases any keys still held down by a device."""
@@ -581,7 +582,8 @@ def keyboard_listener(config):
                         continue
                     devices[path] = dev
                     print(f"[keyboard] device connected: {dev.path}: {dev.name}")
-                    show_message("Device connected")
+                    if not startup_scan and show_message:
+                        show_message("Device connected")
                     if keyboard_grabbed:
                         try:
                             dev.grab()
@@ -595,12 +597,15 @@ def keyboard_listener(config):
                             try:
                                 numlock_active = (ecodes.LED_NUML in dev.leds())
                                 if keyboard_xkb is not None:
-                                    keyboard_xkb.set_numlock(numlock_active)
+                                    keyboard_xkb.set_numlock(numlock_active, show_status=not startup_scan)
                                 numlock_synced = True
                             except OSError:
                                 pass
                 except Exception as e:
                     print(f"[keyboard] cannot open {path}: {e}")
+
+            # Initial device scan completed.
+            startup_scan = False
 
             # Waiting for events.
             active_devices = tuple(devices.values())
@@ -618,7 +623,8 @@ def keyboard_listener(config):
                         os.fstat(dev.fd)
                     except OSError:
                         print(f"[keyboard] device disconnected: {dev.path}")
-                        show_message("Device disconnected")
+                        if not startup_scan and show_message:
+                            show_message("Device disconnected")
                         release_device(dev)
                         devices.pop(dev.path, None)
                         try:
@@ -635,6 +641,10 @@ def keyboard_listener(config):
                         if event.type != ecodes.EV_KEY:
                             continue
                         key = get_keyboard_key_name(event.code)
+                        if key == "KEY_F11" and hdmi_toggle_callback is not None:
+                            if event.value == 1:
+                                hdmi_toggle_callback()
+                            continue
                         if key == "KEY_F12":
                             if event.value == 1:
                                 toggle_keyboard_grab()
@@ -671,7 +681,8 @@ def keyboard_listener(config):
                     continue
                 except OSError:
                     print(f"[keyboard] device disconnected: {dev.path}")
-                    show_message("Device disconnected")
+                    if not startup_scan and show_message:
+                        show_message("Device disconnected")
                     release_device(dev)
                     devices.pop(dev.path, None)
                     try:
@@ -1045,7 +1056,7 @@ def gpio_event(button_pressed, key):
             repeat_threads.pop(key, None)
 
 # === Main entrance ===
-def start_inputs(config, process_press, msg_hook=None):
+def start_inputs(config, process_press, msg_hook=None, hdmi_toggle_callback=None,):
     global show_message, press_callback, remote_mapping, debug
     show_message = msg_hook
     press_callback = process_press
@@ -1070,7 +1081,7 @@ def start_inputs(config, process_press, msg_hook=None):
 
     # Keyboard / evdev
     if config.getboolean("input", "use_keyboard", fallback=False):
-        threading.Thread(target=keyboard_listener, args=(config,), daemon=True).start()
+        threading.Thread(target=keyboard_listener, args=(config, hdmi_toggle_callback), daemon=True).start()
 
     # LIRC
     if config.getboolean("input", "use_lirc", fallback=False):
