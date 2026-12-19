@@ -14,7 +14,7 @@ from .rgb565_converter import convert_image_to_rgb565
 from ..core_config import get_config
 
 # --- Performance monitoring ---
-PERF_DEBUG = True
+PERF_DEBUG = False
 _perf_count = 0
 _perf_total = 0.0
 _perf_resize = 0.0
