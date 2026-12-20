@@ -1,3 +1,9 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright 2026 OliPi Project
+
+# screens/rgb565_converter.py
+
 import ctypes
 from pathlib import Path
 from PIL import __version__ as PILLOW_VERSION

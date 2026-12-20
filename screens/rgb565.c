@@ -1,3 +1,11 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright 2026 OliPi Project
+ *
+ * RGB888/RGB to RGB565 optimized converter.
+ * Includes direct Pillow image memory access.
+ */
+
 #include <stdint.h>
 #include <Python.h>
 #include "Imaging.h"
