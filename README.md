@@ -14,34 +14,24 @@ OliPi Core is the base for creating Python3 user interface to display on i2c/SPI
 
 Release Note:
 
-    Latest updates:
+Latest updates:
 
-    - Add keyboard controls
-    - Add Support for HDMI screens using the Raspberry Pi framebuffer with VBlank synch.
-    - ADD support for HDMI Tkinter overlay if a X11 environment is available.
-    - Change Font scalling
-    - Add common TARGET_FPS instead of "refresh_interval".
-    - Add support for screen SSD1305 128x32 2.2"
-    - Optimize display rendering and refresh performance:
-      - Introduce a centralized C-based RGB565 converter shared across supported display drivers.
-      - Optimize RGB888/RGB to RGB565 pixel conversion.
-      - Support rotation, color inversion and RGB/BGR pixel formats directly in the C converter.
-      - Add direct access to Pillow image memory to avoid the overhead of `tobytes()` when supported.
-      - Keep a fallback conversion path for unsupported Pillow versions.
-      - Add direct framebuffer memory access and optimized framebuffer writes.
-      - Optimize SPI framebuffer transfers and `txbuflen` settings for ST7735, ST7789 and SSD1351 displays.
+- Add keyboard controls
+- Add Support for HDMI screens using the Raspberry Pi framebuffer with VBlank synch.
+- ADD support for HDMI Tkinter overlay if a X11 environment is available.
+- Change Font scalling
+- Add common TARGET_FPS instead of "refresh_interval".
+- Add support for screen SSD1305 128x32 2.2"
+- Optimize display rendering and refresh performance:
+    - Introduce a centralized C-based RGB565 converter shared across supported display drivers.
+    - Optimize RGB888/RGB to RGB565 pixel conversion.
+    - Support rotation, color inversion and RGB/BGR pixel formats directly in the C converter.
+    - Add direct access to Pillow image memory to avoid the overhead of `tobytes()` when supported.
+    - Keep a fallback conversion path for unsupported Pillow versions.
+    - Add direct framebuffer memory access and optimized framebuffer writes.
+    - Optimize SPI framebuffer transfers and `txbuflen` settings for ST7735, ST7789 and SSD1351 displays.
+- ...
 
-    - Add and rework spinner for busy message
-    - ST7789V 1.9" now use ST7789V.py script
-    - Resolution are saved in config.ini when configure screen during install
-    - SSD1306, SSD1315 and SSD1309 SPI are now supported
-
-    - Add support for MPR121 capacitive touch with a beginnings of gesture support
-    - Add independent debounce settings depending on input
-    - Add support for ST7789 2.4" & 2.8"
-    - Add invert options & diag, can be configured in ini
-    - Better rotary management with GPIO interup 
-    - And other odds and ends
 
 ## 📦 System requirements
 
