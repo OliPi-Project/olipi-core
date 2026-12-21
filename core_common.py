@@ -49,9 +49,30 @@ clear_display()
 
 TARGET_FPS = 20
 
+class FramePacer:
+    def __init__(self, fps=None):
+        self.period = 1.0 / (fps or TARGET_FPS)
+        self.next_frame = time.monotonic()
+
+    def wait(self):
+        self.next_frame += self.period
+        now = time.monotonic()
+        # Skip missed frames instead of accumulating delay
+        if self.next_frame <= now:
+            missed = int((now - self.next_frame) / self.period) + 1
+            self.next_frame += missed * self.period
+        delay = self.next_frame - now
+        if delay > 0:
+            time.sleep(delay)
+
+    def reset(self):
+        self.next_frame = time.monotonic()
+
 DEBUG = get_config("settings", "debug", fallback=False, type=bool)
 LANGUAGE = get_config("settings", "language", fallback="en", type=str)
 SCREEN_TIMEOUT = get_config("settings", "screen_timeout", fallback=0, type=int)
+
+
 
 def get_font(path, base_size):
     scale = default_font_scale * user_font_scale

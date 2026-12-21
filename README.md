@@ -20,7 +20,7 @@ Latest updates:
 - Add Support for HDMI screens using the Raspberry Pi framebuffer with VBlank synch.
 - ADD support for HDMI Tkinter overlay if a X11 environment is available.
 - Change Font scalling
-- Add common TARGET_FPS instead of "refresh_interval".
+- Add common frame pacer instead of "refresh interval".
 - Add support for screen SSD1305 128x32 2.2"
 - Optimize display rendering and refresh performance:
     - Introduce a centralized C-based RGB565 converter shared across supported display drivers.
