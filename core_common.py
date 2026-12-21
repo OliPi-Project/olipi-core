@@ -80,17 +80,17 @@ def get_font(path, base_size):
     return screen.ImageFont.truetype(str(path), size)
 
 if height < 64:
-    font_title_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_title_menu", fallback=10, type=int))
-    font_item_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_item_menu", fallback=11, type=int))
-    font_message = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_message", fallback=10, type=int))
-    font_text_input = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_text_input", fallback=12, type=int))
-    font_input_info = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_input_info", fallback=10, type=int))
+    font_title_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_title_menu", fallback=10, type=int))
+    font_item_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_item_menu", fallback=11, type=int))
+    font_message = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_message", fallback=10, type=int))
+    font_text_input = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_text_input", fallback=12, type=int))
+    font_input_info = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_input_info", fallback=10, type=int))
 else:
-    font_title_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_title_menu", fallback=10, type=int))
-    font_item_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_item_menu", fallback=11, type=int))
-    font_message = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_message", fallback=11, type=int))
-    font_text_input = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_text_input", fallback=12, type=int))
-    font_input_info = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("other_fonts", "font_input_info", fallback=10, type=int))
+    font_title_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_title_menu", fallback=10, type=int))
+    font_item_menu = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_item_menu", fallback=11, type=int))
+    font_message = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_message", fallback=11, type=int))
+    font_text_input = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_text_input", fallback=12, type=int))
+    font_input_info = get_font("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", get_config("fonts", "font_input_info", fallback=10, type=int))
 
 def get_rpi_model():
     model_path = Path("/proc/device-tree/model")
