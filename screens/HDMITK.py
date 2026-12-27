@@ -160,13 +160,20 @@ def _scale_and_letterbox(buf_img, target_w, target_h):
 # ------------------- Public API -------------------
 
 def refresh(img: Image.Image = None):
-    """Queue an image to display."""
+    """Queue an image to display, keeping the latest frame."""
+
+    frame = img.copy() if img is not None else image.copy()
+
     try:
-        _img_queue.put_nowait(img.copy() if img is not None else image.copy())
+        _img_queue.put_nowait(frame)
     except queue.Full:
         try:
             _img_queue.get_nowait()
-            _img_queue.put_nowait(img.copy() if img is not None else image.copy())
+        except queue.Empty:
+            pass
+
+        try:
+            _img_queue.put_nowait(frame)
         except queue.Full:
             pass
 
